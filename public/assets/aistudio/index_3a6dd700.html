@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Whisper Delivery</title>
+
+  <!-- Google Fonts: Mountains of Christmas for the snowy title, M PLUS Rounded 1c for UI & text -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Mountains+of+Christmas:wght@700&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Full-viewport snowfall & warm bokeh -->
+  <canvas id="snow-canvas" aria-hidden="true"></canvas>
+
+  <!-- Shared sound button (stays sleek in top-right across screens) -->
+  <button
+    id="mute-btn"
+    class="ui-btn mute-btn"
+    type="button"
+    aria-label="Toggle sound"
+    title="Toggle Sound"
+  >
+    <svg id="mute-svg" class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M11 5L6 9H3v6h3l5 4V5z" fill="currentColor" />
+      <path class="wave" d="M15.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+      <path class="wave" d="M18.8 5.8a9 9 0 0 1 0 12.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+    </svg>
+    <span class="mute-label">Sound On</span>
+  </button>
+
+  <!-- ====================================================================
+       SCREEN 1: PROFESSIONAL FULL-BLEED START PAGE
+       (Forest pine green + deep burgundy + warm gold + crimson red)
+       No sleeping girl here — features her smiling portrait!
+       ==================================================================== -->
+  <section id="start-screen" class="screen active" aria-label="Start screen">
+    <div class="start-pine-bg" aria-hidden="true">
+      <div class="pine-glow glow-green"></div>
+      <div class="pine-glow glow-gold"></div>
+      <div class="pine-glow glow-red"></div>
+      <div class="frost-top-edge"></div>
+    </div>
+
+    <div class="start-grid">
+      <!-- Left: Snowy Christmas title + crisp actions -->
+      <div class="start-copy">
+        <p class="start-kicker">A Holiday Stealth Game</p>
+        <h1 class="snow-title" data-text="Whisper Delivery">
+          Whisper<br />Delivery
+        </h1>
+        <p class="start-lead">
+          Slip each Christmas gift beneath the tree while she sleeps peacefully beside the firelight.
+        </p>
+
+        <div class="start-actions">
+          <button id="start-btn" class="ui-btn btn-primary btn-lg" type="button">
+            <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 5.5v13l11-6.5-11-6.5z" fill="currentColor" />
+            </svg>
+            Start Game
+          </button>
+          <button id="howto-btn" class="ui-btn btn-outline btn-lg" type="button">
+            How to Play
+          </button>
+        </div>
+
+        <p class="start-meta">
+          3 Levels &nbsp;&bull;&nbsp; Mouse &amp; Touch &nbsp;&bull;&nbsp; Original Instrumental Audio
+        </p>
+      </div>
+
+      <!-- Right: Smiling anime girl portrait (no sleeping girl on page 1) -->
+      <div class="start-portrait-wrap">
+        <div class="portrait-frame">
+          <div class="portrait-image" role="img" aria-label="Smiling anime girl in a coral-red sweater framed by snowy pine branches and warm holiday lights"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ====================================================================
+       SCREEN 2: FULL-SCREEN GAME SCREEN (100vw x 100dvh)
+       ==================================================================== -->
+  <section id="game-screen" class="screen" aria-label="Game screen">
+    <!-- Floating sleek dark-glass HUD bar over the top edge -->
+    <header class="game-hud">
+      <div class="hud-stats">
+        <div class="hud-stat">
+          <span class="stat-k">Level</span>
+          <span id="hud-level" class="stat-v">1/3</span>
+        </div>
+        <div class="hud-stat">
+          <span class="stat-k">Gifts</span>
+          <span id="hud-gifts" class="stat-v">0/4</span>
+        </div>
+        <div class="hud-stat">
+          <span class="stat-k">Time</span>
+          <span id="hud-timer" class="stat-v">00:00</span>
+        </div>
+        <div class="hud-stat hud-score">
+          <span class="stat-k">Score</span>
+          <span id="hud-score" class="stat-v">0</span>
+        </div>
+      </div>
+
+      <div class="noise-hud" aria-live="polite">
+        <div class="noise-top">
+          <span id="noise-status-text" class="noise-label">Quiet</span>
+          <span id="noise-percent" class="noise-value">0%</span>
+        </div>
+        <div class="noise-track">
+          <div id="noise-fill" class="noise-fill"></div>
+          <span class="noise-tick tick-warn" aria-hidden="true"></span>
+          <span class="noise-tick tick-danger" aria-hidden="true"></span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="retry-hud-btn" class="ui-btn icon-only" type="button" aria-label="Restart level" title="Restart Level">
+          <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M17.65 6.35A7.95 7.95 0 0 0 12 4a8 8 0 1 0 7.75 10h-2.1A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" fill="currentColor" />
+          </svg>
+        </button>
+        <button id="pause-btn" class="ui-btn icon-only" type="button" aria-label="Pause game" title="Pause (P)">
+          <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor" />
+            <rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Edge-to-edge full-screen room container -->
+    <main class="stage-viewport">
+      <div id="game-stage" class="room-world" role="application" aria-label="Christmas living room">
+
+        <!-- Real 1280x720 anime room (with blanket + sleeping cat on floor!) -->
+        <div class="anime-scene" aria-hidden="true">
+          <div id="face-patch-stirring" class="face-patch face-stirring"></div>
+          <div id="face-patch-awake" class="face-patch face-awake"></div>
+          <div class="window-snow-overlay"></div>
+          <div class="tree-sparkle-overlay">
+            <span class="spark-pt sp1"></span>
+            <span class="spark-pt sp2"></span>
+            <span class="spark-pt sp3"></span>
+            <span class="spark-pt sp4"></span>
+          </div>
+          <div class="lamp-pulse-glow"></div>
+        </div>
+
+        <!-- Subtle sleeping / stirring / awake visual cues anchored near her head -->
+        <div id="sleeper-group" class="mood-sleepy" aria-hidden="true">
+          <div class="zzz-float">
+            <span class="zzz z1">z</span>
+            <span class="zzz z2">Z</span>
+            <span class="zzz z3">Z</span>
+          </div>
+          <div class="stir-bubble">Stirring...</div>
+          <div class="awake-shock-tag">Awake!</div>
+        </div>
+
+        <!-- Floor markers -->
+        <div class="pickup-mat" aria-hidden="true">
+          <span>Gifts</span>
+        </div>
+        <div class="drop-mat-label" aria-hidden="true">Place under tree</div>
+
+        <!-- Vignettes -->
+        <div id="danger-vignette" class="danger-vignette" aria-hidden="true"></div>
+        <div id="freeze-vignette" class="freeze-vignette" aria-hidden="true"></div>
+
+        <!-- Interactive layers -->
+        <div id="boards-layer" class="boards-layer" aria-hidden="true"></div>
+        <div id="drop-zone-ring" class="drop-zone-ring" aria-hidden="true"></div>
+        <div id="wish-layer" class="wish-layer" aria-hidden="true"></div>
+        <div id="fx-layer" class="fx-layer" aria-hidden="true"></div>
+        <div id="gifts-layer" class="gifts-layer"></div>
+
+        <!-- Clean Stirring / Freeze Alert Banner -->
+        <div id="freeze-banner" class="freeze-banner hidden" role="status" aria-live="assertive">
+          <span id="freeze-banner-text">She is stirring — get ready</span>
+          <div class="freeze-bar-track">
+            <div id="freeze-bar-fill" class="freeze-bar-fill"></div>
+          </div>
+        </div>
+
+        <div id="combo-badge" class="combo-badge hidden">x2 Quiet Streak</div>
+
+        <div id="coach-hint" class="coach-hint">
+          Drag each gift slowly to the tree.
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <!-- ====================================================================
+       MODAL: HOW TO PLAY (Clear, concise, no unnecessary emojis)
+       ==================================================================== -->
+  <div id="howto-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="howto-title">
+    <div class="modal-card">
+      <h2 id="howto-title" class="modal-title">How to Play</h2>
+      <ol class="howto-list">
+        <li>
+          <strong>Deliver every gift.</strong>
+          Drag each present from the left mat to the glowing space beneath the Christmas tree.
+        </li>
+        <li>
+          <strong>Keep the noise meter low.</strong>
+          Moving gently lowers noise. Dragging too fast raises it, and at 100% she wakes up.
+        </li>
+        <li>
+          <strong>Watch the gift badges.</strong>
+          <em>Bell</em> gifts ring if moved fast. <em>Heavy</em> gifts thud louder if dropped quickly.
+        </li>
+        <li>
+          <strong>Avoid creaky boards and the cat.</strong>
+          Steer around marked wooden planks and the sleeping cat on the green floor rug.
+        </li>
+        <li>
+          <strong>Freeze on blue alerts.</strong>
+          When the banner turns blue, stop moving completely until it clears to earn bonus calm and points.
+        </li>
+        <li>
+          <strong>Collect golden stars.</strong>
+          Brush a gift across drifting stars to calm the noise meter and boost your score.
+        </li>
+      </ol>
+      <p class="howto-tip">Controls: Mouse or touch to drag. Press <strong>P</strong> or <strong>Esc</strong> to pause.</p>
+      <div class="modal-actions">
+        <button id="howto-close-btn" class="ui-btn btn-outline" type="button">Back</button>
+        <button id="howto-play-btn" class="ui-btn btn-primary" type="button">Start Playing</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================================================================
+       MODAL: PAUSE
+       ==================================================================== -->
+  <div id="pause-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+    <div class="modal-card">
+      <h2 id="pause-title" class="modal-title">Paused</h2>
+      <p class="modal-text">Take a breath. She is still fast asleep.</p>
+      <div class="modal-actions vertical">
+        <button id="resume-btn" class="ui-btn btn-primary" type="button">Resume</button>
+        <button id="pause-retry-btn" class="ui-btn btn-gold" type="button">Restart Level</button>
+        <button id="pause-menu-btn" class="ui-btn btn-outline" type="button">Main Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================================================================
+       MODAL: LEVEL COMPLETE
+       ==================================================================== -->
+  <div id="win-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="win-title">
+    <div class="modal-card">
+      <h2 id="win-title" class="modal-title">Level Complete</h2>
+      <p id="win-subtitle" class="modal-text">Every gift delivered silently.</p>
+
+      <div id="win-stars" class="stars-row" aria-label="Stars earned">
+        <span class="star">&#9733;</span>
+        <span class="star">&#9733;</span>
+        <span class="star">&#9733;</span>
+      </div>
+
+      <div class="stats-grid stats-three">
+        <div class="stat-box">
+          <span class="stat-label">Time</span>
+          <span id="win-time" class="stat-value">00:00</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Peak Noise</span>
+          <span id="win-peak" class="stat-value">0%</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Score</span>
+          <span id="win-score" class="stat-value">0</span>
+        </div>
+      </div>
+      <p id="win-star-hint" class="star-hint"></p>
+
+      <div class="modal-actions">
+        <button id="win-retry-btn" class="ui-btn btn-outline" type="button">Replay</button>
+        <button id="next-level-btn" class="ui-btn btn-primary" type="button">Next Level</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================================================================
+       MODAL: GAME OVER
+       ==================================================================== -->
+  <div id="gameover-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="gameover-title">
+    <div class="modal-card danger-card">
+      <h2 id="gameover-title" class="modal-title">She Woke Up</h2>
+      <p class="modal-text">The noise broke the silence just a little too soon.</p>
+      <p id="gameover-reason" class="modal-subtext">Move slowly and hold still during freeze warnings.</p>
+      <div class="modal-actions">
+        <button id="over-menu-btn" class="ui-btn btn-outline" type="button">Main Menu</button>
+        <button id="over-retry-btn" class="ui-btn btn-primary" type="button">Try Again</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================================================================
+       MODAL: FINAL VICTORY
+       ==================================================================== -->
+  <div id="victory-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="victory-title">
+    <div class="modal-card victory-card">
+      <h2 id="victory-title" class="modal-title">All Gifts Delivered</h2>
+      <p class="modal-text">
+        Every present is tucked safely beneath the tree, and she never missed a wink of sleep.
+      </p>
+      <div class="victory-big-stars">
+        <span id="victory-stars-text">9 / 9 Stars</span>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <span class="stat-label">Total Score</span>
+          <span id="victory-score" class="stat-value">0</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Total Time</span>
+          <span id="victory-time" class="stat-value">00:00</span>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="victory-menu-btn" class="ui-btn btn-outline" type="button">Main Menu</button>
+        <button id="victory-replay-btn" class="ui-btn btn-primary" type="button">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>

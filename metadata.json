@@ -1,0 +1,6 @@
+{
+  "name": "Whisper Delivery",
+  "description": "Help anime Santa Claus carry grand Christmas gifts past the fireplace, sleeping cat, and shifting boards to place every present beneath the glowing tree.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
