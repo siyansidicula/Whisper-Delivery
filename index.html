@@ -2,11 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b221a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Whisper Delivery</title>
-  <meta name="description" content="Help anime Santa Claus carry grand Christmas gifts past the fireplace, sleeping cat, and shifting boards to place every present beneath the glowing tree." />
+  <meta name="description" content="Help anime Santa Claus carry grand Christmas gifts across the cozy bedroom past the fireplace, sleeping cat, and creaky boards to place every present beneath the tree without waking the family in bed." />
   <meta property="og:title" content="Whisper Delivery" />
-  <meta property="og:description" content="Help anime Santa Claus carry grand Christmas gifts past the fireplace, sleeping cat, and shifting boards to place every present beneath the glowing tree." />
+  <meta property="og:description" content="Help anime Santa Claus carry grand Christmas gifts across the cozy bedroom past the fireplace, sleeping cat, and creaky boards to place every present beneath the tree without waking the family in bed." />
   <meta property="og:type" content="website" />
   <meta name="twitter:card" content="summary_large_image" />
 
@@ -59,7 +63,7 @@
     <div class="start-center">
       <h1 class="snow-title">Whisper Delivery</h1>
       <p class="start-lead">
-        Guide Santa Claus across the cozy fireside room to place every grand Christmas gift beneath the glowing tree.
+        Guide Santa Claus across the cozy fireside bedroom to place every grand Christmas gift beneath the tree while the family sleeps peacefully in bed under their warm blanket.
       </p>
 
       <div class="start-actions">
@@ -91,9 +95,9 @@
           <span class="stat-k">Gifts</span>
           <span id="hud-gifts" class="stat-v">0 / 4</span>
         </div>
-        <div class="hud-stat">
-          <span class="stat-k">Time</span>
-          <span id="hud-timer" class="stat-v">00:00</span>
+        <div id="hud-timer-box" class="hud-stat">
+          <span id="hud-timer-label" class="stat-k">Time Left</span>
+          <span id="hud-timer" class="stat-v">01:30</span>
         </div>
         <div class="hud-stat hud-score">
           <span class="stat-k">Score</span>
@@ -147,8 +151,9 @@
       </div>
     </header>
 
-    <!-- Full-screen room viewport (JS scales .room-world cleanly with cover math) -->
+    <!-- Full-screen room viewport (JS scales .room-world proportionally via transform) -->
     <main class="stage-viewport">
+      <div class="stage-ambient-bg" aria-hidden="true"></div>
       <div id="game-stage" class="room-world level-1" role="application" aria-label="Christmas living room">
 
         <!-- Matching 16:9 anime living room layers with cozy crackling fireplace -->
@@ -180,15 +185,23 @@
           </div>
         </div>
 
-        <!-- Subtle sleeping / stirring / awake visual cues anchored near her head -->
+        <!-- Subtle sleeping / stirring / high-noise / awake visual cues anchored above the family bed -->
         <div id="sleeper-group" class="mood-sleepy" aria-hidden="true">
           <div class="zzz-float">
             <span class="zzz z1">z</span>
             <span class="zzz z2">Z</span>
             <span class="zzz z3">Z</span>
           </div>
+          <div class="micro-stir-cue">hmm...</div>
           <div class="stir-bubble">Stirring...</div>
+          <div class="high-noise-tag">About to Wake!</div>
           <div class="awake-shock-tag">Awake!</div>
+        </div>
+
+        <!-- Subtle sleeping cat breathing & occasional ear-twitch/purr cue on the green rug -->
+        <div id="cat-sleep-motion" class="cat-sleep-motion" aria-hidden="true">
+          <span class="cat-breath-ring"></span>
+          <span class="cat-purr-tag">purr...</span>
         </div>
 
         <!-- Cat alert zone around the ginger tabby cat on the small green floor rug -->
@@ -199,18 +212,21 @@
         <!-- Floor markers -->
         <div class="pickup-mat" aria-hidden="true"></div>
         <div class="pickup-mat-label" aria-hidden="true">Pickup Gifts</div>
-        <div class="drop-mat-label" aria-hidden="true">Drop Gifts Here</div>
+        <div class="drop-mat-label" aria-hidden="true">Match Names Under Tree</div>
 
         <!-- Vignettes -->
         <div id="danger-vignette" class="danger-vignette" aria-hidden="true"></div>
         <div id="freeze-vignette" class="freeze-vignette" aria-hidden="true"></div>
         <div id="slumber-vignette" class="slumber-vignette" aria-hidden="true"></div>
+        <div id="silent-vignette" class="silent-vignette" aria-hidden="true"></div>
 
         <!-- Level mechanic layers -->
         <div id="boards-layer" class="boards-layer" aria-hidden="true"></div>
         <div id="embers-layer" class="embers-layer" aria-hidden="true"></div>
         <div id="drop-zone-ring" class="drop-zone-ring" aria-hidden="true"></div>
+        <div id="tree-spots-layer" class="tree-spots-layer" aria-hidden="true"></div>
         <div id="wish-layer" class="wish-layer" aria-hidden="true"></div>
+        <div id="snowflake-layer" class="snowflake-layer"></div>
 
         <!-- Grand gifts layer (waiting on mat + delivered beneath the tree) -->
         <div id="gifts-layer" class="gifts-layer"></div>
@@ -239,15 +255,39 @@
 
       <!-- Fixed HUD banners above the stage -->
       <div id="freeze-banner" class="freeze-banner hidden" role="status" aria-live="assertive">
-        <span id="freeze-banner-text">She is stirring — get ready</span>
+        <span id="freeze-banner-text">The family is stirring — get ready</span>
         <div class="freeze-bar-track">
           <div id="freeze-bar-fill" class="freeze-bar-fill"></div>
         </div>
       </div>
 
+      <div id="high-noise-alert" class="high-noise-alert hidden" role="status" aria-live="assertive">
+        <svg class="badge-icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 3L2.6 20h18.8L12 3zm0 5.5v5.5m0 3h.01" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>Quiet down — the family is about to wake up!</span>
+      </div>
+
       <div id="level-toast" class="level-toast hidden" role="status"></div>
       <div id="combo-badge" class="combo-badge hidden">x2 Quiet Streak</div>
       <div id="slumber-badge" class="slumber-badge hidden">Deep Slumber Active</div>
+      <div id="silent-badge" class="silent-badge hidden" role="status" aria-live="polite">
+        <svg class="badge-icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9L4.9 19.1M12 2l-2.2 3M12 2l2.2 3M12 22l-2.2-3M12 22l2.2-3M2 12l3-2.2M2 12l3 2.2M22 12l-3-2.2M22 12l-3 2.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+        </svg>
+        <span class="silent-badge-copy">
+          <span class="silent-badge-title">Silent Mode <strong id="silent-countdown">6.0s</strong></span>
+          <span class="silent-bar-track"><span id="silent-bar-fill" class="silent-bar-fill"></span></span>
+        </span>
+      </div>
+
+      <div id="rotate-hint" class="rotate-hint" aria-hidden="true">
+        <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="6" y="3" width="12" height="18" rx="2.2" fill="none" stroke="currentColor" stroke-width="2" />
+          <path d="M12 17.5h.01" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+        </svg>
+        <span>Tip: Rotate sideways for a larger view</span>
+      </div>
 
       <div id="coach-hint" class="coach-hint">
         Drag a gift so Santa carries and places it beneath the tree.
@@ -263,28 +303,32 @@
       <h2 id="howto-title" class="modal-title">How to Play</h2>
       <ol class="howto-list">
         <li>
-          <strong>Deliver every gift.</strong>
-          Drag each present from the left mat to the glowing space beneath the Christmas tree.
+          <strong>Match every family gift name tag.</strong>
+          Drag each gift from the left mat past the cozy family bed to the matching name spot beneath the Christmas tree (<em>Mom</em>, <em>Dad</em>, <em>Leo</em>, <em>Mia</em>, and more).
         </li>
         <li>
-          <strong>Keep the noise meter low.</strong>
-          Moving gently lowers noise. Dragging too fast raises it, and at 100% she wakes up.
+          <strong>Keep the family asleep under the blanket.</strong>
+          Move gently to stay quiet. Wrong drops warn you and raise the noise meter, and at 100% the whole family wakes up.
         </li>
         <li>
           <strong>Watch the gift badges.</strong>
-          <em>Bell</em> gifts ring if moved fast. <em>Heavy</em> gifts thud louder if dropped quickly.
+          <em>Bell</em> gifts ring if moved fast. <em>Heavy</em> gifts thud louder. <em>Starlight</em> gifts calm noise.
         </li>
         <li>
           <strong>Avoid creaky boards and the cat.</strong>
-          Steer around marked wooden planks and the sleeping cat on the green floor rug.
+          Steer around marked wooden planks, hot Level 2 embers, and the sleeping cat on the green floor rug beside the bed.
         </li>
         <li>
           <strong>Freeze on blue alerts.</strong>
-          When the banner turns blue, stop moving completely until it clears to earn bonus calm and points.
+          When the family stirs under the blanket and the banner turns blue, stop moving completely until it clears for bonus calm and points.
         </li>
         <li>
-          <strong>Collect golden stars.</strong>
-          Brush a gift across drifting stars to calm the noise meter and boost your score.
+          <strong>Collect golden stars &amp; glowing snowflakes.</strong>
+          Stars calm noise and boost score. Magical snowflakes unlock <em>Silent Mode</em> so moving adds zero noise for a short time.
+        </li>
+        <li>
+          <strong>Beat the clock for 3 stars.</strong>
+          Stars depend on first-try correct gifts, low final noise, and time taken. Reach <em>Perfect Delivery</em> before dawn — running out of time triggers <em>Incomplete Delivery</em>, and waking the family triggers <em>Mission Failed</em>.
         </li>
       </ol>
       <div class="howto-levels">
@@ -295,7 +339,7 @@
           <strong>Level 3:</strong> Midnight Starlight (alternating boards &amp; Deep Slumber bonus)
         </p>
       </div>
-      <p class="howto-tip">Controls: Mouse or touch to drag. Press <strong>P</strong> or <strong>Esc</strong> to pause.</p>
+      <p class="howto-tip">Controls: Mouse or touch to drag (tap snowflakes too). Press <strong>P</strong> or <strong>Esc</strong> to pause.</p>
       <div class="modal-actions">
         <button id="howto-close-btn" class="ui-btn btn-outline" type="button">Back</button>
         <button id="howto-play-btn" class="ui-btn btn-primary" type="button">Start Playing</button>
@@ -309,7 +353,7 @@
   <div id="pause-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
     <div class="modal-card">
       <h2 id="pause-title" class="modal-title">Paused</h2>
-      <p class="modal-text">Take a breath. She is still fast asleep.</p>
+      <p class="modal-text">Take a breath. The family is still fast asleep under the blanket.</p>
       <div class="modal-actions vertical">
         <button id="resume-btn" class="ui-btn btn-primary" type="button">Resume</button>
         <button id="pause-retry-btn" class="ui-btn btn-gold" type="button">Restart Level</button>
@@ -340,18 +384,35 @@
 
       <div class="stats-grid stats-three">
         <div class="stat-box">
-          <span class="stat-label">Time</span>
+          <span class="stat-label">Correct Gifts</span>
+          <span id="win-correct" class="stat-value">4 / 4</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Final Noise</span>
+          <span id="win-noise" class="stat-value">0%</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Time Taken</span>
           <span id="win-time" class="stat-value">00:00</span>
         </div>
-        <div class="stat-box">
-          <span class="stat-label">Peak Noise</span>
-          <span id="win-peak" class="stat-value">0%</span>
+      </div>
+
+      <div id="win-criteria" class="rating-criteria" aria-label="Star rating criteria">
+        <div id="crit-gifts" class="criterion-row">
+          <span class="crit-dot" aria-hidden="true"></span>
+          <span>All gifts matched correctly on first try</span>
         </div>
-        <div class="stat-box">
-          <span class="stat-label">Score</span>
-          <span id="win-score" class="stat-value">0</span>
+        <div id="crit-noise" class="criterion-row">
+          <span class="crit-dot" aria-hidden="true"></span>
+          <span id="crit-noise-label">Final noise kept low</span>
+        </div>
+        <div id="crit-time" class="criterion-row">
+          <span class="crit-dot" aria-hidden="true"></span>
+          <span id="crit-time-label">Delivered within fast time target</span>
         </div>
       </div>
+
+      <p class="win-score-line">Level Score: <strong id="win-score">0</strong> &nbsp;&bull;&nbsp; Peak Noise: <strong id="win-peak">0%</strong></p>
       <p id="win-next-preview" class="next-preview"></p>
       <p id="win-star-hint" class="star-hint"></p>
 
@@ -363,13 +424,70 @@
   </div>
 
   <!-- ====================================================================
-       MODAL: GAME OVER
+       MODAL: ENDING 2 — INCOMPLETE DELIVERY (Time ran out)
+       ==================================================================== -->
+  <div id="incomplete-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="incomplete-title">
+    <div class="modal-card incomplete-card">
+      <div class="ending-emblem incomplete-emblem" aria-hidden="true">
+        <svg viewBox="0 0 80 80">
+          <circle cx="40" cy="40" r="32" fill="rgba(26, 48, 86, 0.7)" stroke="#f0c869" stroke-width="2.5"/>
+          <path d="M40 16 L40 40 L55 49" fill="none" stroke="#ffdf87" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="40" cy="40" r="3.5" fill="#fff6d6"/>
+          <path d="M18 62 Q40 52 62 62" fill="none" stroke="rgba(160, 212, 255, 0.65)" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <h2 id="incomplete-title" class="modal-title incomplete-title">Incomplete Delivery</h2>
+      <p class="modal-text">Morning light arrived before Santa could finish placing every present — at least everyone stayed fast asleep!</p>
+      <div class="stats-grid stats-three">
+        <div class="stat-box">
+          <span class="stat-label">Delivered</span>
+          <span id="inc-delivered" class="stat-value">0 / 4</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Remaining</span>
+          <span id="inc-remaining" class="stat-value">4</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Score</span>
+          <span id="inc-score" class="stat-value">0</span>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="inc-menu-btn" class="ui-btn btn-outline" type="button">Main Menu</button>
+        <button id="inc-retry-btn" class="ui-btn btn-gold" type="button">Try Again</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================================================================
+       MODAL: ENDING 3 — MISSION FAILED (Someone woke up!)
        ==================================================================== -->
   <div id="gameover-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="gameover-title">
     <div class="modal-card danger-card">
-      <h2 id="gameover-title" class="modal-title">She Woke Up</h2>
-      <p class="modal-text">The noise broke the silence just a little too soon.</p>
-      <p id="gameover-reason" class="modal-subtext">Move gently and hold still during freeze warnings.</p>
+      <div class="ending-emblem failed-emblem" aria-hidden="true">
+        <svg viewBox="0 0 80 80">
+          <circle cx="40" cy="40" r="32" fill="rgba(130, 22, 32, 0.65)" stroke="#ff8a80" stroke-width="2.5"/>
+          <path d="M40 20 L40 44" stroke="#fff3e0" stroke-width="5" stroke-linecap="round"/>
+          <circle cx="40" cy="56" r="3.8" fill="#ffdf87"/>
+        </svg>
+      </div>
+      <h2 id="gameover-title" class="modal-title failed-title">Mission Failed</h2>
+      <p class="modal-text">The family woke up right before Christmas morning!</p>
+      <p id="gameover-reason" class="modal-subtext">Move gently and hold still when they stir under the blanket.</p>
+      <div class="stats-grid stats-three">
+        <div class="stat-box">
+          <span class="stat-label">Delivered</span>
+          <span id="fail-delivered" class="stat-value">0 / 4</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Time Left</span>
+          <span id="fail-time" class="stat-value">00:00</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Peak Noise</span>
+          <span id="fail-peak" class="stat-value">100%</span>
+        </div>
+      </div>
       <div class="modal-actions">
         <button id="over-menu-btn" class="ui-btn btn-outline" type="button">Main Menu</button>
         <button id="over-retry-btn" class="ui-btn btn-primary" type="button">Try Again</button>
@@ -378,43 +496,34 @@
   </div>
 
   <!-- ====================================================================
-       MODAL: FINAL VICTORY (Animated Blinking & Talking Anime Girl!)
+       MODAL: FINAL VICTORY (Animated Blinking & Talking Happy Family!)
        ==================================================================== -->
   <div id="victory-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="victory-title">
     <div class="modal-card victory-card">
-      <h2 id="victory-title" class="modal-title">Christmas Morning!</h2>
+      <h2 id="victory-title" class="modal-title">Perfect Delivery!</h2>
 
       <div class="victory-scene">
         <div class="victory-portrait-frame">
-          <div id="animated-girl-stage" class="animated-girl-stage">
+          <div id="animated-family-stage" class="animated-family-stage">
             <img
               class="victory-portrait-img"
-              src="images/girl_smiling_gifts.jpg"
-              alt="Animated smiling anime woman celebrating with all her Christmas gifts"
+              src="images/family_celebrating_open.jpg"
+              alt="Happy anime family of four celebrating Christmas morning with all their gifts"
             />
-            <!-- Precision pixel-aligned animated eyelids (blinking) & talking lip-sync mouth -->
-            <svg class="girl-anim-overlay" viewBox="0 0 1024 1024" aria-hidden="true">
-              <!-- Left blinking eyelid -->
-              <g id="girl-eye-left" class="girl-eyelid">
-                <ellipse cx="582" cy="278" rx="34" ry="26" fill="#fbe0c7"/>
-                <path d="M551 280 Q582 293 613 277" fill="none" stroke="#2d1712" stroke-width="8.5" stroke-linecap="round"/>
-              </g>
-              <!-- Right blinking eyelid -->
-              <g id="girl-eye-right" class="girl-eyelid">
-                <ellipse cx="660" cy="271" rx="38" ry="27" fill="#f7d7bd"/>
-                <path d="M625 273 Q660 287 695 269" fill="none" stroke="#2d1712" stroke-width="9" stroke-linecap="round"/>
-              </g>
-              <!-- Animated mouth (closed sweet smile when mouth-closed, half-open, or open smile) -->
-              <g id="girl-mouth-closed" class="girl-mouth">
-                <path d="M594 328 Q625 316 656 322 Q650 360 622 362 Q594 362 594 328 Z" fill="#fae0c9"/>
-                <path d="M597 332 Q624 352 652 329" fill="none" stroke="#6c2d2a" stroke-width="5.5" stroke-linecap="round"/>
-              </g>
-              <g id="girl-mouth-half" class="girl-mouth">
-                <path d="M594 328 Q625 316 656 322 Q650 360 622 362 Q594 362 594 328 Z" fill="#fae0c9"/>
-                <path d="M598 331 Q625 327 650 329 Q642 346 623 347 Q603 347 598 331 Z" fill="#b84a4d" stroke="#5c2320" stroke-width="4" stroke-linejoin="round"/>
-                <path d="M603 332 Q624 330 645 331 L642 336 Q624 335 606 336 Z" fill="#fffaf3"/>
-              </g>
-            </svg>
+            <img
+              id="family-frame-closed"
+              class="victory-portrait-img family-frame-overlay"
+              src="images/family_celebrating_closed.jpg"
+              alt=""
+              aria-hidden="true"
+            />
+            <img
+              id="family-frame-blink"
+              class="victory-portrait-img family-frame-overlay"
+              src="images/family_celebrating_blink.jpg"
+              alt=""
+              aria-hidden="true"
+            />
             <!-- Soft warm dancing firelight wash & rising celebration sparkles -->
             <div class="victory-fire-glow" aria-hidden="true"></div>
             <div class="victory-sparks" aria-hidden="true">
@@ -430,6 +539,11 @@
         </div>
       </div>
 
+      <div class="victory-confetti" aria-hidden="true">
+        <span class="vc c1"></span><span class="vc c2"></span><span class="vc c3"></span>
+        <span class="vc c4"></span><span class="vc c5"></span><span class="vc c6"></span>
+      </div>
+
       <div class="victory-big-stars">
         <svg class="victory-star-svg" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M12 2.4l2.92 5.92 6.53.95-4.72 4.6 1.11 6.5L12 17.3l-5.84 3.07 1.11-6.5-4.72-4.6 6.53-.95L12 2.4z" fill="currentColor"/>
@@ -437,7 +551,11 @@
         <span id="victory-stars-text">9 / 9 Stars</span>
       </div>
 
-      <div class="stats-grid">
+      <div class="stats-grid stats-three">
+        <div class="stat-box">
+          <span class="stat-label">Accuracy</span>
+          <span id="victory-accuracy" class="stat-value">15 / 15</span>
+        </div>
         <div class="stat-box">
           <span class="stat-label">Total Score</span>
           <span id="victory-score" class="stat-value">0</span>
